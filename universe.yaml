@@ -1,0 +1,42 @@
+# Top tech universe: best verified collection route per company
+# route: how to collect live | history: what exists for backfill
+companies:
+  AMZN:
+    route: custom_json
+    endpoint: https://www.amazon.jobs/en/search.json
+    notes: hits capped at 10k (censored); full descriptions in response
+    history: wayback 2018+ (~weekly, 2556 clean snapshots)
+  NVDA:
+    route: workday
+    endpoint: https://nvidia.wd5.myworkdayjobs.com/wday/cxs/nvidia/NVIDIAExternalCareerSite/jobs
+    history: none archived (POST not crawlable) — forward-only
+  DDOG:
+    route: greenhouse
+    endpoint: https://boards-api.greenhouse.io/v1/boards/datadog/jobs
+    history: wayback 2019-2021 sparse (10 snapshots)
+  NFLX:
+    route: custom_json
+    endpoint: https://jobs.netflix.com/api/search
+    history: wayback /api/* archived 2018+ (needs harvesting)
+  META:
+    route: browser
+    endpoint: https://www.metacareers.com/jobs
+    history: wayback HTML 2022+ (JS shell — likely unusable)
+  MSFT:
+    route: browser
+    endpoint: https://gcsservices.careers.microsoft.com/search/api/v1/search
+    notes: API returned empty via curl; try browser headers or Playwright
+  GOOGL:
+    route: browser
+    endpoint: https://careers.google.com/jobs/results/
+  AAPL:
+    route: browser
+    endpoint: https://jobs.apple.com/en-us/search
+  CRM:
+    route: workday
+    endpoint: https://salesforce.wd12.myworkdayjobs.com/wday/cxs/salesforce/External_Career_Site/jobs
+    notes: unverified subdomain — confirm before use
+  MDB:
+    route: greenhouse
+    endpoint: https://boards-api.greenhouse.io/v1/boards/mongodb/jobs
+    notes: unverified — confirm board slug

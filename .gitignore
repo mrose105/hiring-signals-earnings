@@ -1,0 +1,7 @@
+# raw captures are large and rebuildable; the derived monthly CSV is committed
+data/live/
+data/amzn_clean_snaps.json
+data/collect.log
+__pycache__/
+*.pyc
+.DS_Store

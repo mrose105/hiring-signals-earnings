@@ -1,0 +1,73 @@
+"""Pull quarterly revenue history for a company from SEC EDGAR's free XBRL API.
+
+Handles the standard EDGAR quirk that 10-Ks report full-year values: Q4 is
+derived as FY minus the three reported quarters.
+"""
+import json
+import urllib.request
+
+UA = {"User-Agent": "jobsignal-research (contact-unset)"}
+
+CIKS = {
+    "AMZN": "0001018724", "MSFT": "0000789019", "GOOGL": "0001652044",
+    "META": "0001326801", "AAPL": "0000320193", "NVDA": "0001045810",
+    "NFLX": "0001065280", "CRM": "0001108524", "DDOG": "0001561550",
+}
+
+REVENUE_TAGS = [
+    "RevenueFromContractWithCustomerExcludingAssessedTax",
+    "Revenues",
+    "SalesRevenueNet",
+]
+
+
+def _fetch_concept(cik, tag):
+    url = f"https://data.sec.gov/api/xbrl/companyconcept/CIK{cik}/us-gaap/{tag}.json"
+    req = urllib.request.Request(url, headers=UA)
+    return json.load(urllib.request.urlopen(req, timeout=60))
+
+
+def quarterly_revenue(ticker):
+    """Return {(fiscal end date 'YYYY-MM-DD'): revenue_usd} for true quarters."""
+    cik = CIKS[ticker]
+    facts = []
+    for tag in REVENUE_TAGS:
+        try:
+            facts.extend(_fetch_concept(cik, tag)["units"]["USD"])
+        except Exception:
+            continue
+    # keep the latest-filed value per (start, end) period
+    periods = {}
+    for f in facts:
+        if "start" not in f or "end" not in f:
+            continue
+        key = (f["start"], f["end"])
+        if key not in periods or f.get("filed", "") > periods[key].get("filed", ""):
+            periods[key] = f
+
+    from datetime import date
+
+    def _d(s):
+        return date(*map(int, s.split("-")))
+
+    quarters, annuals = {}, {}
+    for (start, end), f in periods.items():
+        days = (_d(end) - _d(start)).days
+        if 80 <= days <= 100:
+            quarters[end] = f["val"]
+        elif 350 <= days <= 380:
+            annuals[(start, end)] = f["val"]
+
+    # derive missing Q4s (or any missing 4th quarter) from annual totals
+    for (start, end), fy_val in annuals.items():
+        covered = {e: v for e, v in quarters.items() if start <= e <= end}
+        if len(covered) == 3 and end not in quarters:
+            quarters[end] = fy_val - sum(covered.values())
+    return dict(sorted(quarters.items()))
+
+
+if __name__ == "__main__":
+    import sys
+    rev = quarterly_revenue(sys.argv[1] if len(sys.argv) > 1 else "AMZN")
+    for end, val in rev.items():
+        print(end, f"{val/1e9:.2f}B")

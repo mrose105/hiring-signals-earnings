@@ -1,0 +1,111 @@
+# JobSignal — Job Postings as an Earnings Alpha Signal
+
+## Hypothesis
+
+Changes in a company's hiring behavior — posting volume, role mix, salary levels,
+description language (urgency/sentiment) — lead reported fundamentals. A company
+that accelerates hiring is planning for demand it can already see in its pipeline;
+a company that quietly freezes postings sees weakness before it tells the street.
+Test: do job-posting features predict quarterly revenue/EPS growth (and earnings
+surprise / post-earnings drift) for top tech companies?
+
+## What was verified on 2026-08-04
+
+| Source | Status | Notes |
+|---|---|---|
+| Greenhouse public API (`boards-api.greenhouse.io/v1/boards/{co}/jobs`) | ✅ live | Full JSON: titles, locations, departments. Datadog, MongoDB, many mid-caps |
+| Workday CXS API (`{co}.wd5.myworkdayjobs.com/wday/cxs/...`) | ✅ live | POST JSON. Nvidia, Adobe, Salesforce. Gives `total` count + postings |
+| `amazon.jobs/en/search.json` | ✅ live | Full descriptions + qualifications. **`hits` capped at 10,000** (censoring) |
+| Microsoft careers API | ❌ | Endpoint returned empty; needs browser-based collection |
+| Wayback Machine — archived **JSON API responses** | ✅ | The key historical unlock. 2,556 clean Amazon snapshots 2018–2026 (~weekly); Greenhouse API snapshots 2019+; Netflix `/api/*` archived |
+| Wayback Machine — archived careers **HTML pages** | ❌ | JS shells, no job data (verified: Netflix 2019, Datadog 2023) |
+| SEC EDGAR XBRL (`data.sec.gov/api/xbrl/companyconcept`) | ✅ | Free full quarterly revenue history, verified vs reported AMZN numbers |
+| Commercial (LinkUp, Revelio COSMOS, Lightcast, Coresignal) | 💰 | 4–6 figure enterprise pricing. TheirStack has a free tier (200 credits/mo) for prototyping |
+| LinkedIn | ⚠️ avoid | ToS-hostile, aggressive anti-scraping, no history. Not worth it when career-site APIs are open |
+
+### Additional free historical sources (not yet wired in)
+- **DOL H-1B LCA disclosure files** — quarterly since ~2008, per-company job titles
+  **and actual salaries**. Dense, free, no scraping. Best free salary time series.
+- **WARN Act notices** — layoff pre-announcements by company/state. Negative signal.
+- **Pay-transparency salary ranges** — CA/NY/CO/WA laws force salary bands in
+  postings since ~2023; forward collection captures wage inflation/compression.
+- **10-K headcount** — annual employee counts as a slow-moving cross-check.
+
+## Architecture
+
+```
+Historical (backtest)                    Forward (live signal)
+─────────────────────                    ─────────────────────
+Wayback CDX → archived JSON APIs         Daily scrape of career-site APIs
+H-1B LCA quarterly files                 (Greenhouse / Workday / custom JSON)
+        │                                        │
+        └──────────► feature panel ◄─────────────┘
+             (company × quarter: volume, growth, role mix,
+              salary stats, NLP features from descriptions)
+                          │
+              EDGAR quarterly fundamentals (+ estimates later)
+                          │
+             lead/lag regressions, event studies around earnings
+```
+
+## Features (per company × quarter)
+
+1. **Volume**: open postings level, QoQ/YoY growth, posting velocity (new per week)
+2. **Mix**: share by function (eng vs sales vs G&A vs recruiting) — sales-hiring
+   acceleration is a classic revenue-leading indicator
+3. **Salary**: posted band midpoints, dispersion (pay-transparency era + H-1B history)
+4. **Text/NLP**: description sentiment, urgency terms ("immediate", "fast-paced"),
+   requirement inflation (YoE asked), tech-stack mentions (e.g. AI-role share)
+5. **Freshness**: age distribution of open postings (stale postings ≈ ghost jobs)
+
+## Targets
+
+- Revenue YoY / QoQ acceleration (EDGAR, free) — start here
+- EPS surprise vs consensus (needs estimates data — later)
+- Post-earnings announcement return (yfinance)
+
+## Known pitfalls (design around these)
+
+- **Look-ahead bias**: features for quarter t must use only snapshots taken ≤
+  quarter end; earnings report ~4 weeks later. Timestamp everything.
+- **Censoring**: amazon.jobs caps `hits` at 10k → treat as censored, use Tobit-style
+  handling or country-filtered sub-series.
+- **Ghost jobs**: companies keep evergreen postings open; velocity of *new* postings
+  beats level of *open* postings.
+- **Small N**: ~30 usable quarters × ~10 companies. Panel regressions with company
+  fixed effects, not per-company curve fitting. Treat pilot correlations as
+  directional, not tradeable.
+- **Snapshot sparsity varies by company/era** — weight or interpolate accordingly.
+- **Confounding**: hiring follows the same macro cycle as revenue. Control for
+  sector-wide hiring (cross-company mean) to isolate idiosyncratic signal.
+
+## Pilot results (2026-08-04)
+
+Amazon 2018–2026: monthly open-postings series from 49 clean Wayback snapshots
+(`src/pilot_amazon_series.py` → `data/amazon_hiring_monthly.csv`) joined to
+EDGAR quarterly fundamentals (`src/analyze_pilot.py`). 11 usable quarters after
+excluding 2024+ (fully censored at the 10k cap).
+
+- Series captures the full cycle: 18k openings (2018) → 95k peak (Q2 2022) →
+  4k trough (Q1 2023) → capped 10k+ (2024+).
+- **Hiring YoY does NOT predict revenue YoY**: r ≈ −0.09 to −0.34 across 0–4
+  quarter leads. Noise at n=11.
+- **Hiring YoY strongly predicts operating-margin change, inverted**:
+  r = −0.77 (same qtr), **−0.95 at 2-quarter lead**. The 2022 posting collapse
+  front-ran 2023's margin expansion (+5.9pp) — and the +80% stock year — by
+  two quarters.
+- Caveats: n=11, one company, effectively one macro episode (boom→bust), so
+  treat as hypothesis-refining, not confirmed. Revised hypothesis: **postings
+  lead the cost/margin/EPS cycle, not the revenue cycle.** Test margins/EPS/
+  post-earnings returns as primary targets across the panel.
+- Cap workaround for forward collection: request facet counts or
+  country-filtered sub-queries whose totals stay under 10k, then sum.
+
+## Next steps
+
+1. Extend Wayback harvest to Greenhouse-API companies + Netflix `/api/` archives
+2. Stand up daily forward collector (cron) for the full universe → parquet
+3. Ingest H-1B LCA files for 2008-present salary/volume panel
+4. NLP features on archived Amazon descriptions (full text is in the snapshots)
+5. Panel regression: hiring features(t) → revenue growth(t, t+1); event study on
+   earnings dates
