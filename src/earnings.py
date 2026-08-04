@@ -27,11 +27,12 @@ def _fetch_concept(cik, tag):
     return json.load(urllib.request.urlopen(req, timeout=60))
 
 
-def quarterly_revenue(ticker):
-    """Return {(fiscal end date 'YYYY-MM-DD'): revenue_usd} for true quarters."""
+def quarterly_concept(ticker, tags):
+    """Return {fiscal quarter end 'YYYY-MM-DD': value} for true quarters,
+    deriving the 4th quarter from annual totals where only FY is filed."""
     cik = CIKS[ticker]
     facts = []
-    for tag in REVENUE_TAGS:
+    for tag in tags:
         try:
             facts.extend(_fetch_concept(cik, tag)["units"]["USD"])
         except Exception:
@@ -64,6 +65,14 @@ def quarterly_revenue(ticker):
         if len(covered) == 3 and end not in quarters:
             quarters[end] = fy_val - sum(covered.values())
     return dict(sorted(quarters.items()))
+
+
+def quarterly_revenue(ticker):
+    return quarterly_concept(ticker, REVENUE_TAGS)
+
+
+def quarterly_operating_income(ticker):
+    return quarterly_concept(ticker, ["OperatingIncomeLoss"])
 
 
 if __name__ == "__main__":

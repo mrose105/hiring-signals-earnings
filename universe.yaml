@@ -35,8 +35,12 @@ companies:
   CRM:
     route: workday
     endpoint: https://salesforce.wd12.myworkdayjobs.com/wday/cxs/salesforce/External_Career_Site/jobs
-    notes: unverified subdomain — confirm before use
+    notes: verified 2026-08-04 (1486 postings)
   MDB:
     route: greenhouse
     endpoint: https://boards-api.greenhouse.io/v1/boards/mongodb/jobs
-    notes: unverified — confirm board slug
+    notes: verified 2026-08-04 (403 postings)
+  GTLB:
+    route: greenhouse
+    endpoint: https://boards-api.greenhouse.io/v1/boards/gitlab/jobs
+    history: wayback 2022-2026 (110 monthly snapshots — best greenhouse history)

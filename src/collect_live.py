@@ -39,8 +39,12 @@ def collect_workday(endpoint, page_size=20, max_pages=200):
     while offset < (total if total is not None else 1) and offset // page_size < max_pages:
         d = _post(endpoint, {"appliedFacets": {}, "limit": page_size,
                              "offset": offset, "searchText": ""})
-        total = d.get("total", 0)
-        jobs.extend(d.get("jobPostings", []))
+        if total is None:  # workday only reports total on the first page
+            total = d.get("total", 0)
+        page = d.get("jobPostings", [])
+        if not page:
+            break
+        jobs.extend(page)
         offset += page_size
         time.sleep(0.3)
     return {"total": total, "jobs": jobs}

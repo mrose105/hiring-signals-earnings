@@ -1,0 +1,106 @@
+"""Generic Wayback Machine harvester: build monthly open-postings series for any
+company whose careers JSON API was archived.
+
+Usage: python3 wayback_harvest.py NFLX GTLB DDOG
+Writes data/{ticker}_hiring_monthly.csv (month, snapshot_ts, openings).
+"""
+import gzip
+import json
+import os
+import sys
+import time
+import urllib.request
+from collections import defaultdict
+from urllib.parse import urlparse, parse_qs
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DATA = os.path.join(HERE, "..", "data")
+UA = {"User-Agent": "jobsignal-research (contact-unset)"}
+
+# cdx_url: pattern whose snapshots to list; count(): openings from parsed JSON;
+# benign: query params allowed to carry values without filtering the count
+SOURCES = {
+    "NFLX": {
+        "cdx_url": "jobs.netflix.com/api/search*",
+        "count": lambda d: d.get("info", {}).get("postings", {}).get("total_result_count"),
+        "benign": {"page", "sort_by", "sort"},
+    },
+    "GTLB": {
+        "cdx_url": "boards-api.greenhouse.io/v1/boards/gitlab/jobs*",
+        "count": lambda d: len(d["jobs"]) if "jobs" in d else None,
+        "benign": {"content"},
+    },
+    "DDOG": {
+        "cdx_url": "boards-api.greenhouse.io/v1/boards/datadog/jobs*",
+        "count": lambda d: len(d["jobs"]) if "jobs" in d else None,
+        "benign": {"content"},
+    },
+}
+
+
+def _get(url, timeout=90):
+    req = urllib.request.Request(url, headers=UA)
+    raw = urllib.request.urlopen(req, timeout=timeout).read()
+    if raw[:2] == b"\x1f\x8b":
+        raw = gzip.decompress(raw)
+    return raw
+
+
+def clean_snapshots(cdx_url, benign):
+    url = ("http://web.archive.org/cdx/search/cdx"
+           f"?url={cdx_url}&output=json&filter=statuscode:200")
+    rows = json.loads(_get(url, timeout=120))[1:]
+    clean = []
+    for r in rows:
+        ts, orig = r[1], r[2]
+        q = parse_qs(urlparse(orig).query)
+        if any(v and v[0] for k, v in q.items() if k not in benign):
+            continue
+        clean.append((ts, orig))
+    return clean
+
+
+def pick_monthly(snaps):
+    by_month = defaultdict(list)
+    for ts, orig in snaps:
+        by_month[ts[:6]].append((ts, orig))
+    return {m: sorted(v)[len(v) // 2] for m, v in sorted(by_month.items())}
+
+
+def harvest(ticker):
+    src = SOURCES[ticker]
+    snaps = clean_snapshots(src["cdx_url"], src["benign"])
+    picks = pick_monthly(snaps)
+    print(f"{ticker}: {len(snaps)} clean snapshots -> {len(picks)} monthly picks",
+          flush=True)
+    out_path = os.path.join(DATA, f"{ticker}_hiring_monthly.csv")
+    done = set()
+    if os.path.exists(out_path):
+        with open(out_path) as f:
+            done = {line.split(",")[0] for line in f.readlines()[1:]}
+    with open(out_path, "a" if done else "w") as out:
+        if not done:
+            out.write("month,snapshot_ts,openings\n")
+        for month, (ts, orig) in picks.items():
+            if month in done:
+                continue
+            for attempt in range(3):
+                try:
+                    d = json.loads(_get(f"http://web.archive.org/web/{ts}id_/{orig}"))
+                    n = src["count"](d)
+                    if n is not None:
+                        out.write(f"{month},{ts},{n}\n")
+                        out.flush()
+                        print(f"{ticker} {month} openings={n}", flush=True)
+                    break
+                except Exception as e:
+                    print(f"{ticker} {month} attempt {attempt+1} failed: {e}",
+                          flush=True)
+                    time.sleep(5 * (attempt + 1))
+            time.sleep(1.5)
+
+
+if __name__ == "__main__":
+    for t in sys.argv[1:] or ["NFLX"]:
+        harvest(t)
+    print("done", flush=True)
