@@ -146,6 +146,34 @@ Next: role-mix and description NLP features from the daily captures (that's
 where differentiation lives — total counts are close to priced/known), and
 the post-earnings-return event study.
 
+## Event study + NLP features (2026-08-05)
+
+**Event study** (`src/event_study.py`; 8-K item 2.02 dates from SEC
+submissions API, yfinance adjusted closes, 5-day abnormal return vs SPY;
+40 events, 4 companies): **no tradeable edge from raw posting counts.**
+Cuts-vs-growth spread is +0.7% at the t+1 announcement but −1.7% at t+2 —
+and t+2 medians run *opposite* the margin thesis (growth +5.1%, cuts −4.6%).
+Interpretation: hiring cuts co-move with the growth-stock factor (2022–23
+selloff); margins improved after cuts but the stocks didn't reward it net of
+that. SPY-adjustment doesn't hedge factor exposure; sample is tiny and
+time-clustered.
+
+**NLP features** (`src/nlp_features.py`, lexicon-based; Amazon monthly text
+2018–2026 from `fetch_amzn_texts.py`, ~10 postings/mo — noisy, n≈17 qtrs):
+- urgency language YoY leads **revenue** growth: r = +0.46 at 2-qtr lead
+  (the one feature that correlates with revenue rather than margins)
+- years-of-experience demanded (requirement inflation) leads **margin
+  compression**: r = −0.54 at 3-qtr lead
+- both consistent with a "hiring temperature" story; treat as
+  hypothesis-generating given 10 docs/month sampling
+- cross-company daily NLP now live for AMZN/DDOG/GTLB/MDB (full text in
+  captures). 2026-08-05 baseline: GitLab growth-language 3× peers; Amazon
+  min-YoE 3.1 vs 5+ elsewhere; AI-mention share 11–23%.
+
+**Program status**: raw volume = priced/known; the promising directions are
+text features (urgency, requirement inflation) and role-mix, which need the
+forward panel to accumulate. Daily collection is the compounding asset.
+
 ## Next steps
 
 1. Extend Wayback harvest to Greenhouse-API companies + Netflix `/api/` archives
