@@ -19,19 +19,20 @@ companies:
     endpoint: https://jobs.netflix.com/api/search
     history: wayback /api/* archived 2018+ (needs harvesting)
   META:
-    route: browser
-    endpoint: https://www.metacareers.com/jobs
-    history: wayback HTML 2022+ (JS shell — likely unusable)
+    route: none
+    notes: robots.txt prohibits automated collection; blocks headless. Cover via H-1B LCA + 10-K headcount
   MSFT:
-    route: browser
-    endpoint: https://gcsservices.careers.microsoft.com/search/api/v1/search
-    notes: API returned empty via curl; try browser headers or Playwright
+    route: msft_pcsx
+    endpoint: https://apply.careers.microsoft.com/api/pcsx/search
+    notes: Eightfold pcsx API, verified 2026-08-05 (count 1831); browser UA required
   GOOGL:
-    route: browser
-    endpoint: https://careers.google.com/jobs/results/
+    route: google_html
+    endpoint: https://www.google.com/about/careers/applications/jobs/results
+    notes: server-rendered HTML, verified 2026-08-05 (3642 jobs); total from "of N rows"
   AAPL:
-    route: browser
+    route: playwright
     endpoint: https://jobs.apple.com/en-us/search
+    notes: bot-blocked for curl; collect_browser.js headless Chrome works (4571 jobs)
   CRM:
     route: workday
     endpoint: https://salesforce.wd12.myworkdayjobs.com/wday/cxs/salesforce/External_Career_Site/jobs

@@ -17,6 +17,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT_ROOT = os.path.join(HERE, "..", "data", "live")
 UA = {"User-Agent": "jobsignal-research (contact-unset)",
       "Content-Type": "application/json"}
+# msft/google edges reject non-browser user agents
+BROWSER_UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+              "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+              "Accept": "application/json"}
 
 
 def _get(url):
@@ -61,8 +65,40 @@ def collect_amazon(endpoint, page_size=100, max_pages=100):
     return {"total": hits, "hits_capped": hits == 10000, "jobs": jobs}
 
 
+def collect_msft(endpoint, page_size=10, max_pages=20):
+    jobs, start, count = [], 0, None
+    while start < (count if count is not None else 1) and start // page_size < max_pages:
+        req = urllib.request.Request(
+            f"{endpoint}?domain=microsoft.com&start={start}"
+            f"&num={page_size}&sort_by=timestamp", headers=BROWSER_UA)
+        d = json.load(urllib.request.urlopen(req, timeout=60))["data"]
+        count = d.get("count", 0)
+        jobs.extend(d.get("positions", []))
+        start += page_size
+        time.sleep(1.0)  # pcsx rate-limits aggressively (429s)
+    return {"total": count, "jobs": jobs}
+
+
+def collect_google_html(endpoint, max_pages=10):
+    import re
+    jobs, total = [], None
+    for page in range(1, max_pages + 1):
+        req = urllib.request.Request(f"{endpoint}?page={page}", headers=BROWSER_UA)
+        html = urllib.request.urlopen(req, timeout=60).read().decode(errors="replace")
+        if total is None:
+            m = re.search(r"of (\d+) rows", html)
+            total = int(m.group(1)) if m else None
+        ids = re.findall(r'jobs/results/(\d+)-([a-z0-9-]+)', html)
+        if not ids:
+            break
+        jobs.extend({"id": i, "slug": s} for i, s in dict(ids).items())
+        time.sleep(0.5)
+    return {"total": total, "jobs": jobs}
+
+
 ROUTES = {"greenhouse": collect_greenhouse, "workday": collect_workday,
-          "custom_json": collect_amazon}
+          "custom_json": collect_amazon, "msft_pcsx": collect_msft,
+          "google_html": collect_google_html}
 
 
 def load_universe():

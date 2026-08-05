@@ -1,7 +1,9 @@
-# raw captures are large and rebuildable; the derived monthly CSV is committed
+# raw captures are large and rebuildable; derived CSVs are committed
 data/live/
 data/amzn_clean_snaps.json
 data/collect.log
+data/h1b/*.xlsx
+node_modules/
 __pycache__/
 *.pyc
 .DS_Store

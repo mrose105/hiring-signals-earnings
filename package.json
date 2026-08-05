@@ -1,0 +1,24 @@
+{
+  "name": "jobsignal",
+  "version": "1.0.0",
+  "description": "Research project: do job postings (volume, role mix, salary, description language) lead quarterly earnings for top tech companies?",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mrose105/jobsignal.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/mrose105/jobsignal/issues"
+  },
+  "homepage": "https://github.com/mrose105/jobsignal#readme",
+  "dependencies": {
+    "playwright-core": "^1.62.1"
+  }
+}
