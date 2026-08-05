@@ -101,6 +101,24 @@ excluding 2024+ (fully censored at the 10k cap).
 - Cap workaround for forward collection: request facet counts or
   country-filtered sub-queries whose totals stay under 10k, then sum.
 
+## Panel results (2026-08-05)
+
+4-company panel (AMZN, NFLX, GTLB, DDOG — `src/analyze_panel.py`), 41 pooled
+company-quarters, per-company demeaned (fixed effects), fiscal-calendar aware:
+
+- **Revenue YoY: no relationship** (r ≈ +0.04 to −0.17 across 0–3 qtr leads).
+  The pilot's null replicates across the panel.
+- **Margin change: the inverse lead survives** — r = −0.27 (same qtr) to
+  **−0.34 at 2-quarter lead** (n=40, naive p≈0.03). Much weaker than
+  Amazon-only (−0.95) but sign-consistent across all four companies, same
+  2-quarter peak lead. Overlapping quarters inflate significance; treat as
+  "signal worth scaling", not proof.
+- Working hypothesis stands: **posting growth inversely leads the margin
+  cycle by ~2 quarters; it does not predict revenue.**
+
+Next: more companies (browser-based collectors for MSFT/GOOGL/META/AAPL,
+H-1B LCA panel back to 2008), then event-study vs post-earnings returns.
+
 ## Next steps
 
 1. Extend Wayback harvest to Greenhouse-API companies + Netflix `/api/` archives

@@ -96,8 +96,9 @@ def main():
         rev = quarterly_revenue(ticker)
         op = quarterly_operating_income(ticker)
         hiring_q = to_fiscal_quarters(monthly, list(rev))
-        if ticker == "AMZN":  # censored at the 10k cap from ~2024
-            hiring_q = {q: v for q, v in hiring_q.items() if v < AMZN_CAP - 50}
+        if ticker == "AMZN":  # values pinned at the 10k cap are censored (~2024+)
+            hiring_q = {q: v for q, v in hiring_q.items()
+                        if not (AMZN_CAP - 50 <= v <= AMZN_CAP + 50)}
         margin = {q: op[q] / rev[q] for q in op if q in rev and rev[q]}
         h_yoy, r_yoy = yoy(hiring_q), yoy(rev)
         m_chg = {}

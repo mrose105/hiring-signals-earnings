@@ -28,12 +28,12 @@ SOURCES = {
     "GTLB": {
         "cdx_url": "boards-api.greenhouse.io/v1/boards/gitlab/jobs*",
         "count": lambda d: len(d["jobs"]) if "jobs" in d else None,
-        "benign": {"content"},
+        "benign": {"content", "callback", "_"},  # JSONP wrapper params
     },
     "DDOG": {
         "cdx_url": "boards-api.greenhouse.io/v1/boards/datadog/jobs*",
         "count": lambda d: len(d["jobs"]) if "jobs" in d else None,
-        "benign": {"content"},
+        "benign": {"content", "callback", "_"},
     },
 }
 
@@ -69,7 +69,17 @@ def pick_monthly(snaps):
 
 def harvest(ticker):
     src = SOURCES[ticker]
-    snaps = clean_snapshots(src["cdx_url"], src["benign"])
+    snaps = None
+    for attempt in range(4):
+        try:
+            snaps = clean_snapshots(src["cdx_url"], src["benign"])
+            break
+        except Exception as e:
+            print(f"{ticker} CDX attempt {attempt+1} failed: {e}", flush=True)
+            time.sleep(60 * (attempt + 1))
+    if snaps is None:
+        print(f"{ticker}: CDX listing unavailable, skipping", flush=True)
+        return
     picks = pick_monthly(snaps)
     print(f"{ticker}: {len(snaps)} clean snapshots -> {len(picks)} monthly picks",
           flush=True)
@@ -86,7 +96,11 @@ def harvest(ticker):
                 continue
             for attempt in range(3):
                 try:
-                    d = json.loads(_get(f"http://web.archive.org/web/{ts}id_/{orig}"))
+                    txt = _get(f"http://web.archive.org/web/{ts}id_/{orig}") \
+                        .decode(errors="replace").strip()
+                    if txt and txt[0] not in "{[" and "(" in txt:  # JSONP
+                        txt = txt[txt.index("(") + 1:txt.rindex(")")]
+                    d = json.loads(txt)
                     n = src["count"](d)
                     if n is not None:
                         out.write(f"{month},{ts},{n}\n")
@@ -96,8 +110,8 @@ def harvest(ticker):
                 except Exception as e:
                     print(f"{ticker} {month} attempt {attempt+1} failed: {e}",
                           flush=True)
-                    time.sleep(5 * (attempt + 1))
-            time.sleep(1.5)
+                    time.sleep(20 * (attempt + 1))  # archive.org throttles hard
+            time.sleep(3)
 
 
 if __name__ == "__main__":
