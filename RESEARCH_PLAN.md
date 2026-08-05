@@ -174,6 +174,25 @@ time-clustered.
 text features (urgency, requirement inflation) and role-mix, which need the
 forward panel to accumulate. Daily collection is the compounding asset.
 
+## Hedged event study + role mix (2026-08-05, later)
+
+**Beta-hedged event study** (rolling 120d beta vs QQQ, robust to SPY): the
+raw-SPY muddle resolves into a consistent, hedge-robust pattern — **hiring
+GROWTH predicts positive post-earnings drift** (median +4.3% at t+1, +6.1%
+at t+2 QQQ-hedged; +2.5%/+5.3% SPY-hedged), hiring cuts predict negative
+(−4% to −4.7% medians at t+2). Opposite of the naive margin-repair trade:
+posting growth reads as management confidence that front-runs beats; the
+market pays for growth confirmation, not cost cuts, in these names.
+n=40 time-clustered events — promising, not proven. Scaling the panel
+(more companies × quarters) is the highest-value next step for this result.
+
+**Role mix** (`src/rolemix.py`, title-keyword GTM vs ENG; archived Greenhouse
+snapshots carry titles only): historical test inconclusive (GTLB+DDOG, 14
+pooled quarters, r ≈ +0.15 at k=0 fading by k=3). But the live cross-section
+is a clean positioning spectrum — GTM share of GTM+ENG on 2026-08-05:
+NVDA 15%, GOOGL 19%, AMZN 31%, MDB 54%, GTLB 61%, DDOG 74%, CRM 75%.
+The signal to watch as the panel accrues is *changes* in these shares.
+
 ## Next steps
 
 1. Extend Wayback harvest to Greenhouse-API companies + Netflix `/api/` archives

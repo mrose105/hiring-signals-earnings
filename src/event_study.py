@@ -75,25 +75,43 @@ def prices(symbol):
     return out
 
 
-def abnormal_return(px, spy, ann_date, days):
-    """Close(D-1) -> Close(D+days) return minus same-window SPY return."""
-    d0 = date(*map(int, ann_date.split("-")))
+def rolling_beta(px, mkt, ann_date, window=120):
+    """OLS beta of daily returns vs the hedge index over the window before D."""
+    days = [t for t in sorted(px) if t < ann_date and t in mkt][-(window + 1):]
+    if len(days) < 60:
+        return 1.0
+    rs = [px[b] / px[a] - 1 for a, b in zip(days, days[1:])]
+    rm = [mkt[b] / mkt[a] - 1 for a, b in zip(days, days[1:])]
+    mr, mm = statistics.mean(rs), statistics.mean(rm)
+    cov = sum((a - mr) * (b - mm) for a, b in zip(rs, rm))
+    var = sum((b - mm) ** 2 for b in rm)
+    return cov / var if var else 1.0
+
+
+def abnormal_return(px, mkt, ann_date, days, beta=None):
+    """Close(D-1) -> Close(D+days) return minus beta * hedge-index return."""
     trading = sorted(px)
     before = [t for t in trading if t < ann_date]
     after = [t for t in trading if t >= ann_date]
     if not before or len(after) <= days:
         return None
     t_in, t_out = before[-1], after[days]
-    if t_in not in spy or t_out not in spy:
+    if t_in not in mkt or t_out not in mkt:
         return None
+    if beta is None:
+        beta = rolling_beta(px, mkt, ann_date)
     r = px[t_out] / px[t_in] - 1.0
-    rm = spy[t_out] / spy[t_in] - 1.0
-    return r - rm
+    rm = mkt[t_out] / mkt[t_in] - 1.0
+    return r - beta * rm
 
 
 def main():
-    spy = prices("SPY")
+    # hedge with QQQ + rolling beta: these are all high-beta growth names, and
+    # raw SPY-adjustment leaves the growth-factor exposure in the residual
+    hedge = os.environ.get("HEDGE", "QQQ")
+    spy = prices(hedge)
     horizon_days = 5
+    print(f"hedge index: {hedge} (rolling 120d beta)")
     events = {1: [], 2: []}  # announcement of quarter E+1, E+2
     for ticker in FILES:
         monthly = load_monthly(ticker)
@@ -130,7 +148,7 @@ def main():
         ev = events[k]
         cuts = [ar for _, _, s, _, ar in ev if s < 0]
         grow = [ar for _, _, s, _, ar in ev if s >= 0]
-        print(f"\nannouncement of quarter t+{k}  (5-day abnormal return vs SPY)")
+        print(f"\nannouncement of quarter t+{k}  (5-day beta-hedged abnormal return)")
         print(f"  events: {len(ev)}  (hiring cuts: {len(cuts)}, growth: {len(grow)})")
         if cuts:
             print(f"  after hiring CUTS:   mean {statistics.mean(cuts):+.2%}"
