@@ -157,7 +157,20 @@ def main():
             print(f"  after hiring GROWTH: mean {statistics.mean(grow):+.2%}"
                   f"  median {statistics.median(grow):+.2%}")
         if cuts and grow:
-            print(f"  spread (cuts - growth): {statistics.mean(cuts) - statistics.mean(grow):+.2%}")
+            obs = statistics.mean(cuts) - statistics.mean(grow)
+            print(f"  spread (cuts - growth): {obs:+.2%}")
+            # permutation test: how often does random relabeling beat |obs|?
+            import random
+            pool, n_c = cuts + grow, len(cuts)
+            rng = random.Random(0)
+            hits = 0
+            for _ in range(10000):
+                rng.shuffle(pool)
+                d = statistics.mean(pool[:n_c]) - statistics.mean(pool[n_c:])
+                if abs(d) >= abs(obs):
+                    hits += 1
+            print(f"  permutation p-value: {hits / 10000:.3f}"
+                  f"  ({'not ' if hits / 10000 > 0.05 else ''}significant at 5%)")
 
 
 if __name__ == "__main__":

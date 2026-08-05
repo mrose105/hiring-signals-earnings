@@ -81,8 +81,12 @@ def live_mix():
 
 
 def main():
+    from earnings import CIKS
+    tickers = sorted({os.path.basename(p).split("_")[0]
+                      for p in glob.glob(os.path.join(DATA, "*_titles_monthly.jsonl"))
+                      if os.path.basename(p).split("_")[0] in CIKS} | {"AMZN"})
     pairs_by_co_k = {k: {} for k in range(4)}
-    for ticker in ("GTLB", "DDOG", "AMZN"):
+    for ticker in tickers:
         months = monthly_titles(ticker)
         shares = {m: s for m in months if (s := gtm_share(months[m])) is not None}
         if len(shares) < 6:

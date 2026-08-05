@@ -186,6 +186,12 @@ market pays for growth confirmation, not cost cuts, in these names.
 n=40 time-clustered events — promising, not proven. Scaling the panel
 (more companies × quarters) is the highest-value next step for this result.
 
+**[SUPERSEDED 2026-08-05 — see "Panel expansion" below. The event-study
+result did not survive sample expansion and was never statistically
+significant; a permutation test on this same 40-event sample gives p=0.71
+(t+1) and p=0.55 (t+2). It was read off medians without a significance
+test. Retained here as a record of the error.]**
+
 **Role mix** (`src/rolemix.py`, title-keyword GTM vs ENG; archived Greenhouse
 snapshots carry titles only): historical test inconclusive (GTLB+DDOG, 14
 pooled quarters, r ≈ +0.15 at k=0 fading by k=3). But the live cross-section
@@ -201,3 +207,42 @@ The signal to watch as the panel accrues is *changes* in these shares.
 4. NLP features on archived Amazon descriptions (full text is in the snapshots)
 5. Panel regression: hiring features(t) → revenue growth(t, t+1); event study on
    earnings dates
+
+## Panel expansion to 8 companies (2026-08-05, final)
+
+Added GOOGL (careers API `count`), TSLA (`cua-api/apps/careers/state`, carries
+per-listing titles + departments), PLTR and RBLX. Rejected: META (robots.txt),
+MTCH (only department-filtered snapshots archived — no board total), DUOL
+(only single-job detail pages archived). Harvester now skips `/jobs/{id}`
+detail URLs so they can't crowd out a month's board snapshot.
+
+Panel: **8 companies, 73 pooled company-quarters** (was 4 / 41).
+
+| test | 4-co result | 8-co result | verdict |
+|---|---|---|---|
+| hiring YoY → revenue YoY | r ≈ 0 | r ≈ +0.05..+0.08 | null confirmed |
+| hiring YoY → margin change | −0.34 (k=2) | **−0.26 (k=3)** | survives, attenuated |
+| event study spread (QQQ-hedged) | −2.28% (t+2) | −0.26%, **p=0.92** | **no edge** |
+| GTM-share change → revenue | +0.15 (n=14) | −0.05 (n=35) | null |
+
+**Correction to yesterday's headline.** The "hiring growth → +4-6% post-earnings
+drift" claim does not hold. Doubling the sample flipped the t+1 sign and
+collapsed t+2 to ~0, and a permutation test shows neither the old nor the new
+spread was ever significant (old: p=0.71/0.55; new: p=0.26/0.92). The original
+read was taken off medians in a 40-event, time-clustered sample without a
+significance test. **There is no demonstrated tradeable edge in posting counts.**
+
+**What survives all sample expansions:** the negative hiring→margin lead
+(now −0.26 at 3 quarters, 8 companies). Direction stable across every cut;
+magnitude shrinks as n grows, which is what a real-but-modest effect does.
+
+**Method note now enforced:** every directional claim needs a permutation
+p-value before it goes in this file. Medians in a clustered sample are not
+evidence.
+
+**Where this leaves the program.** Posting counts, role mix, and H-1B volumes
+are all null-to-weak against returns. The untested ground is the text features
+(urgency, requirement inflation) which showed the only revenue-leading
+signal (+0.46) — but on a 10-doc/month Amazon sample. Those need the forward
+panel's full descriptions across 9 companies to test properly, which is why
+daily collection remains the compounding asset.

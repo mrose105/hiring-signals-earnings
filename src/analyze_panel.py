@@ -15,12 +15,21 @@ sys.path.insert(0, HERE)
 from earnings import quarterly_revenue, quarterly_operating_income  # noqa: E402
 
 DATA = os.path.join(HERE, "..", "data")
-FILES = {
-    "AMZN": ("amazon_hiring_monthly.csv", "hits"),
-    "NFLX": ("NFLX_hiring_monthly.csv", "openings"),
-    "GTLB": ("GTLB_hiring_monthly.csv", "openings"),
-    "DDOG": ("DDOG_hiring_monthly.csv", "openings"),
-}
+
+
+def _discover():
+    """Every harvested series in data/ that we also have a CIK for."""
+    import glob
+    from earnings import CIKS
+    files = {"AMZN": ("amazon_hiring_monthly.csv", "hits")}
+    for path in sorted(glob.glob(os.path.join(DATA, "*_hiring_monthly.csv"))):
+        ticker = os.path.basename(path).split("_")[0]
+        if ticker in CIKS and ticker not in files:
+            files[ticker] = (os.path.basename(path), "openings")
+    return files
+
+
+FILES = _discover()
 AMZN_CAP = 10000
 
 

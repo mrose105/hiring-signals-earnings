@@ -7,6 +7,7 @@ Writes data/{ticker}_hiring_monthly.csv (month, snapshot_ts, openings).
 import gzip
 import json
 import os
+import re
 import sys
 import time
 import urllib.request
@@ -28,12 +29,36 @@ SOURCES = {
     "GTLB": {
         "cdx_url": "boards-api.greenhouse.io/v1/boards/gitlab/jobs*",
         "count": lambda d: len(d["jobs"]) if "jobs" in d else None,
-        "benign": {"content", "callback", "_"},  # JSONP wrapper params
+        "benign": {"content", "callback", "_", "questions"},  # JSONP wrapper params
     },
     "DDOG": {
         "cdx_url": "boards-api.greenhouse.io/v1/boards/datadog/jobs*",
         "count": lambda d: len(d["jobs"]) if "jobs" in d else None,
-        "benign": {"content", "callback", "_"},
+        "benign": {"content", "callback", "_", "questions"},
+    },
+    "RBLX": {
+        "cdx_url": "boards-api.greenhouse.io/v1/boards/roblox/jobs*",
+        "count": lambda d: len(d["jobs"]) if "jobs" in d else None,
+        "benign": {"content", "callback", "_", "questions"},
+    },
+    "GOOGL": {
+        # careers.google.com API reports a true total in `count`
+        "cdx_url": "careers.google.com%2Fapi%2Fv3%2Fsearch*",
+        "count": lambda d: d.get("count"),
+        "benign": {"page_size", "page", "sort_by", "hl", "jlo", "degree", "jex"},
+    },
+    "TSLA": {
+        # cua-api state payload embeds every listing (id, title, department)
+        "cdx_url": "tesla.com/cua-api/apps/careers/state*",
+        "count": lambda d: len(d["listings"]) if "listings" in d else None,
+        "benign": {"lang", "region", "country"},
+        "titles": lambda d: [j.get("t", "") for j in d.get("listings", [])],
+    },
+    "PLTR": {
+        "cdx_url": "api.lever.co/v0/postings/palantir*",
+        "count": lambda d: len(d) if isinstance(d, list) else None,
+        "benign": {"mode"},
+        "titles": lambda d: [j.get("text", "") for j in d] if isinstance(d, list) else [],
     },
 }
 
@@ -53,7 +78,11 @@ def clean_snapshots(cdx_url, benign):
     clean = []
     for r in rows:
         ts, orig = r[1], r[2]
-        q = parse_qs(urlparse(orig).query)
+        parts = urlparse(orig)
+        # /jobs/12345 is a single-posting detail page, not the board listing
+        if re.search(r"/(jobs|postings)/[^/]*\d{4,}", parts.path):
+            continue
+        q = parse_qs(parts.query)
         if any(v and v[0] for k, v in q.items() if k not in benign):
             continue
         clean.append((ts, orig))
@@ -88,6 +117,8 @@ def harvest(ticker):
     if os.path.exists(out_path):
         with open(out_path) as f:
             done = {line.split(",")[0] for line in f.readlines()[1:]}
+    titles_path = os.path.join(DATA, f"{ticker}_titles_monthly.jsonl")
+    titles_out = open(titles_path, "a") if src.get("titles") else None
     with open(out_path, "a" if done else "w") as out:
         if not done:
             out.write("month,snapshot_ts,openings\n")
@@ -106,12 +137,19 @@ def harvest(ticker):
                         out.write(f"{month},{ts},{n}\n")
                         out.flush()
                         print(f"{ticker} {month} openings={n}", flush=True)
+                    if titles_out:
+                        titles_out.write(json.dumps(
+                            {"month": month, "ts": ts,
+                             "titles": src["titles"](d)}) + "\n")
+                        titles_out.flush()
                     break
                 except Exception as e:
                     print(f"{ticker} {month} attempt {attempt+1} failed: {e}",
                           flush=True)
                     time.sleep(20 * (attempt + 1))  # archive.org throttles hard
             time.sleep(3)
+    if titles_out:
+        titles_out.close()
 
 
 if __name__ == "__main__":
