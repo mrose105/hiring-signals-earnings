@@ -119,6 +119,33 @@ company-quarters, per-company demeaned (fixed effects), fiscal-calendar aware:
 Next: more companies (browser-based collectors for MSFT/GOOGL/META/AAPL,
 H-1B LCA panel back to 2008), then event-study vs post-earnings returns.
 
+## Collector expansion + H-1B results (2026-08-05)
+
+Universe now collects daily for 9 companies. Routes verified: MSFT via the new
+Eightfold `api/pcsx/search` (careers site migrated; old gcsservices is dead),
+GOOGL via server-rendered careers HTML, AAPL via playwright-core headless
+Chrome (`src/collect_browser.js`). **META is not scraped** — robots.txt
+prohibits automated collection; covered via H-1B + 10-K headcount instead.
+
+H-1B LCA panel (`src/h1b_ingest.py` → 150,921 filings FY2017–FY2025,
+9 tickers, `src/analyze_h1b.py`):
+
+- **Null result.** Over the full 2017–2025 history, LCA filing-count YoY and
+  median-wage YoY show ~zero correlation with forward revenue growth or
+  margin change (|r| ≤ 0.08, n=266 pooled quarters).
+- The 2021–2025 subsample alone showed the familiar negative margin lead
+  (−0.14 at k=3) — meaning that pattern is **period-specific**, not stable.
+- Caveat back onto the postings finding: the posting-based margin lead may
+  itself be substantially one macro episode (2021 boom → 2022–23 bust).
+  H-1B filings are also a structurally noisier proxy (lottery-timed, visa-cap
+  constrained, immigration-policy sensitive).
+- Still valuable: per-company median offered wages 2017–2025 as a feature
+  input, and the only hiring series we have for META.
+
+Next: role-mix and description NLP features from the daily captures (that's
+where differentiation lives — total counts are close to priced/known), and
+the post-earnings-return event study.
+
 ## Next steps
 
 1. Extend Wayback harvest to Greenhouse-API companies + Netflix `/api/` archives

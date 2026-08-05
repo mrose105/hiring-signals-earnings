@@ -101,7 +101,9 @@ def main():
         w = csv.writer(f)
         w.writerow(["ticker", "received_date", "case_status", "job_title",
                     "base_wage_annual", "worksite_state"])
-        for path in sorted(glob.glob(os.path.join(H1B_DIR, "LCA_*.xlsx"))):
+        paths = sorted(glob.glob(os.path.join(H1B_DIR, "LCA_*.xlsx"))
+                       + glob.glob(os.path.join(H1B_DIR, "H-1B_*.xlsx")))
+        for path in paths:
             n = process(path, w)
             print(f"{os.path.basename(path)}: kept {n} rows", flush=True)
     print("wrote", out_path, flush=True)
