@@ -18,6 +18,7 @@ import os
 import re
 import statistics
 import sys
+from collections import defaultdict
 from datetime import date
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -111,6 +112,58 @@ def live_snapshot():
               f"{statistics.mean(f['urgency'] for f in docs):>9.2f}"
               f"{statistics.mean(f['growth_lang'] for f in docs):>8.2f}"
               f"{statistics.mean(f['ai'] for f in docs):>9.1%}" + yoe_s)
+
+
+def lm_tone_history():
+    """Loughran-McDonald tone on Amazon's archived postings vs fundamentals.
+
+    Single company, ~10 postings/month — exploratory only. Reported with a
+    permutation p-value so the weakness is visible rather than implied.
+    """
+    from text_features import features as tf_features
+    from analyze_salary_scope import margin_change, permutation_p
+    from analyze_panel import demean
+
+    monthly = defaultdict(list)
+    for line in open(os.path.join(DATA, "amzn_snapshot_texts.jsonl")):
+        rec = json.loads(line)
+        for j in rec["jobs"]:
+            monthly[rec["month"]].append(tf_features(j.get("title", ""), _text(j)))
+    feats = {m: {k: statistics.mean(r[k] for r in rows if r.get(k) is not None)
+                 for k in ("lm_negative", "lm_positive", "lm_uncertainty",
+                           "lm_constraining", "urgency", "breadth")}
+             for m, rows in monthly.items() if rows}
+
+    tgt, _ = margin_change("AMZN")
+    qs = sorted(tgt)
+    n_feats, n_lags = 6, 4
+    print(f"\n=== Loughran-McDonald tone (AMZN, {len(feats)} months) vs "
+          f"forward margin change ===")
+    print("    single company, ~10 docs/month — EXPLORATORY, not evidence.")
+    print(f"    p-values below are optimistic: the lag is chosen by best |r|,")
+    print(f"    so each line is the max of {n_lags} tries. Across "
+          f"{n_feats} features x {n_lags} lags the honest")
+    print(f"    threshold is p < {0.05/(n_feats*n_lags):.4f}.")
+    for feat in ("lm_negative", "lm_positive", "lm_uncertainty",
+                 "lm_constraining", "urgency", "breadth"):
+        fq = quarterly({m: v[feat] for m, v in feats.items()})
+        chg = yoy(fq)
+        best = None
+        for k in range(4):
+            pairs = []
+            for q, v in chg.items():
+                later = [i for i, x in enumerate(qs) if x >= q]
+                if later and later[0] + k < len(qs):
+                    pairs.append((v, tgt[qs[later[0] + k]]))
+            if len(pairs) >= 10:
+                r = pearson([a for a, _ in pairs], [b for _, b in pairs])
+                if best is None or abs(r) > abs(best[1]):
+                    best = (k, r, {"AMZN": pairs})
+        if best:
+            k, r, pbc = best
+            p = permutation_p(pbc, r, iters=3000)
+            print(f"  {feat:<16} best k={k}  r={r:+.3f}  p={p:.3f}"
+                  f"{'  (p<0.05, uncorrected)' if p < 0.05 else ''}")
 
 
 def main():

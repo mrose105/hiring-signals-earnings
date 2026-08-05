@@ -77,6 +77,55 @@ def quarterly_operating_income(ticker):
     return quarterly_concept(ticker, ["OperatingIncomeLoss"])
 
 
+def quarterly_rnd(ticker):
+    return quarterly_concept(ticker, ["ResearchAndDevelopmentExpense"])
+
+
+def quarterly_sales_marketing(ticker):
+    return quarterly_concept(ticker, ["SellingAndMarketingExpense",
+                                      "SellingGeneralAndAdministrativeExpense"])
+
+
+def quarterly_opex(ticker):
+    return quarterly_concept(ticker, ["OperatingExpenses",
+                                      "CostsAndExpenses"])
+
+
+def instant_concept(ticker, tags):
+    """Point-in-time balance-sheet facts {as-of date: value}.
+
+    Unlike income-statement items these carry only an `end` date, so the
+    duration logic in quarterly_concept does not apply.
+    """
+    cik = CIKS[ticker]
+    facts = []
+    for tag in tags:
+        try:
+            facts.extend(_fetch_concept(cik, tag)["units"]["USD"])
+        except Exception:
+            continue
+    out = {}
+    for f in facts:
+        if "start" in f:  # duration fact, not a balance
+            continue
+        end = f.get("end")
+        if not end:
+            continue
+        # keep the most recently filed value for each as-of date
+        if end not in out or f.get("filed", "") > out[end][1]:
+            out[end] = (f["val"], f.get("filed", ""))
+    return {k: v[0] for k, v in sorted(out.items())}
+
+
+def quarterly_cash(ticker):
+    """Cash + equivalents + short-term investments (liquidity for runway)."""
+    cash = instant_concept(ticker, ["CashAndCashEquivalentsAtCarryingValue"])
+    sti = instant_concept(ticker, ["ShortTermInvestments",
+                                   "MarketableSecuritiesCurrent",
+                                   "AvailableForSaleSecuritiesDebtSecuritiesCurrent"])
+    return {d: cash[d] + sti.get(d, 0) for d in cash}
+
+
 if __name__ == "__main__":
     import sys
     rev = quarterly_revenue(sys.argv[1] if len(sys.argv) > 1 else "AMZN")

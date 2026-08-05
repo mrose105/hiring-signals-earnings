@@ -246,3 +246,59 @@ are all null-to-weak against returns. The untested ground is the text features
 signal (+0.46) — but on a 10-doc/month Amazon sample. Those need the forward
 panel's full descriptions across 9 companies to test properly, which is why
 daily collection remains the compounding asset.
+
+## Sentiment, scope and salary (2026-08-05, evening)
+
+New modules: `text_features.py` (Loughran-McDonald finance tone + scope),
+`salary_features.py` (posted pay, H-1B wages, implied payroll commitment),
+`analyze_salary_scope.py` (hypothesis tests with correction + robustness).
+
+### Structured fields found that we were not reading
+- **Datadog** publishes `Pay Transparency Range` metadata: 203/432 postings
+  carry min/max USD. A real posted-wage panel, refreshed daily.
+- **Datadog** also tags `IC or MG` (353/78); **MongoDB** has a full `Job Level`
+  ladder (IC → People Manager → Director → SVP); **Amazon** exposes
+  `job_family` (Fulfillment Center 376 vs Software Development 236 — the
+  warehouse/tech mix is directly observable).
+- Pay in free text is sparse by comparison (Amazon 104/10,000 postings).
+
+### THE FIRST RESULT THAT SURVIVES EVERYTHING
+**H-1B median offered wage YoY → operating-margin change, 4 quarters ahead:
+r = +0.133, n=174, 8 companies, permutation p = 0.002.** Survives Bonferroni
+correction for the 5 lags tested (threshold 0.010), and leave-one-company-out
+is stable across all 8 drops (r spans +0.106 to +0.217 — no single company
+carries it).
+
+Sign is **positive**, which inverts the naive intuition: paying up does *not*
+presage margin compression a year out. Same-quarter is weakly negative
+(r = −0.074, p = 0.069) — the cost hits immediately — then turns positive by
+k=4 as revenue grows into the higher cost base. Reads as a confidence signal:
+firms bid for talent when they can see demand, and a year later the margin
+is better, not worse.
+
+Honest limits: r = 0.133 explains under 2% of variance; overlapping YoY
+windows leave serial correlation the within-company permutation does not
+fully remove; wage medians need ≥15 filings/quarter so coverage is uneven.
+
+### Wage inflation cross-section (H-1B certified medians, 2019 → 2025)
+CRM +58%, DDOG +49%, MDB +47%, NFLX +46%, GOOGL +38%, NVDA +33%, MSFT +22%,
+META +15%, AAPL +12%, **AMZN +7%**. Amazon is holding wages nearly flat while
+Salesforce pays up hard — a large dispersion in cost-structure trajectory that
+the raw posting counts completely miss.
+
+### Implied payroll commitment (openings x median posted pay)
+A balance-sheet read of the job board. Sized against TTM revenue, TTM opex and
+liquidity. Datadog: 432 openings x $170k = $73M ≈ 2.0% of revenue, 2.5% of
+opex, 1.5% of cash. Amazon's is censored by the 10k API cap and flagged.
+Explicitly a hiring-intensity index, not a payroll forecast: openings aren't
+hires, base pay isn't total comp, bands aren't offers.
+
+### Did not survive
+- **Seniority change → margin** (up-levelling): k=1 r = +0.425, p = 0.033 —
+  fails the corrected threshold (0.010), 4 companies / 34 quarters. Suggestive
+  only; retest as the title panel grows.
+- **LM tone on Amazon text**: lm_positive (r = −0.565), breadth (r = +0.756),
+  lm_negative (r = +0.488) all p < 0.05 uncorrected — but the lag is chosen by
+  best |r| across 6 features x 4 lags, so the honest threshold is p < 0.0021
+  and **none survive**. 49 months x ~10 docs of one company. The module now
+  prints this caveat itself.
