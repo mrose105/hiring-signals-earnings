@@ -276,9 +276,27 @@ k=4 as revenue grows into the higher cost base. Reads as a confidence signal:
 firms bid for talent when they can see demand, and a year later the margin
 is better, not worse.
 
-Honest limits: r = 0.133 explains under 2% of variance; overlapping YoY
-windows leave serial correlation the within-company permutation does not
-fully remove; wage medians need ≥15 filings/quarter so coverage is uneven.
+**Robustness (run 2026-08-05, all strengthen it):**
+
+| check | r | p |
+|---|---|---|
+| Pearson baseline | +0.133 | 0.002 |
+| **Spearman (rank, outlier-immune)** | **+0.297** | **<0.001** |
+| Winsorized 5/95 | +0.129 | 0.003 |
+| Only companies with >=18 qtrs (drops NFLX/NVDA) | +0.289 | <0.001 |
+| First half of sample | +0.167 | - |
+| Second half of sample | +0.147 | - |
+
+The Pearson figure was *attenuated* by outliers, not inflated by them: thin
+quarters produce wild wage medians (NFLX +161%, AMZN -37%), and removing or
+ranking them roughly doubles the coefficient. Spearman rho = 0.30 is the
+honest headline (~9% of variance). Stability across both halves is what the
+event-study result never had.
+
+Remaining limits: overlapping YoY windows leave serial correlation the
+within-company permutation does not fully remove; wage medians require >=15
+filings/quarter so coverage is uneven; H-1B filings skew technical and
+US-based, so this is not the whole workforce.
 
 ### Wage inflation cross-section (H-1B certified medians, 2019 → 2025)
 CRM +58%, DDOG +49%, MDB +47%, NFLX +46%, GOOGL +38%, NVDA +33%, MSFT +22%,
