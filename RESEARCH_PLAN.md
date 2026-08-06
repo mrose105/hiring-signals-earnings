@@ -320,3 +320,44 @@ hires, base pay isn't total comp, bands aren't offers.
   best |r| across 6 features x 4 lags, so the honest threshold is p < 0.0021
   and **none survive**. 49 months x ~10 docs of one company. The module now
   prints this caveat itself.
+
+## Out-of-sample replication (2026-08-06)
+
+The wage finding was derived on 8 mega-cap companies. To test whether it was an
+artifact of that selection, the H-1B universe was expanded from 11 employers to
+40 (semis, enterprise software, security, consumer internet), re-ingesting all
+nine fiscal years: **222,793 filings, up from 150,921**. CIKs now come from
+SEC's own ticker→CIK mapping rather than being hand-entered.
+
+Panel: **37 companies, 553 pooled quarters** (was 8 / 174).
+
+| Cut | r | n | p |
+|---|---|---|---|
+| Full panel, Pearson | +0.106 | 553 | 0.011 |
+| Full panel, **Spearman** | **+0.168** | 553 | **0.002** |
+| Winsorized 5/95 | +0.106 | 553 | 0.011 |
+| Companies with >=18 quarters | +0.142 | 226 | 0.005 |
+| Original 8 companies (in-sample) | +0.133 | 174 | — |
+| **The 29 new companies (out-of-sample)** | **+0.141** | 379 | **0.035** |
+
+**It replicates out of sample.** The 29 companies that had no role in forming the
+hypothesis show +0.141 — slightly *stronger* than the original eight. Because the
+4-quarter lag was pre-specified from the first panel, this is a single
+pre-registered test, so p = 0.035 needs no multiple-testing penalty. Leave-one-out
+across all 37 companies spans +0.059 to +0.131.
+
+**Two corrections to the earlier write-up:**
+
+1. *The cost-drag half of the story does not hold.* On 8 companies the same-quarter
+   correlation was −0.074 (p = 0.069), which supported a tidy "expense lands now,
+   benefit arrives later" narrative. On 37 companies it is −0.028 (p = 0.53) —
+   indistinguishable from zero. Only the 4-quarter-ahead positive relationship
+   is real; the immediate cost drag was noise.
+2. *The effect is smaller than first reported.* Pearson fell +0.133 → +0.106 and
+   Spearman +0.297 → +0.168 as the panel widened. p worsened (0.002 → 0.011)
+   despite tripling the sample, which only happens when the effect size shrinks
+   faster than power grows. Honest ceiling now: **rho ≈ 0.17, roughly 3% of
+   variance.** Real, replicated, and small.
+
+Every other lag (k=0..3) is null on the wide panel, so the signal is specifically
+at four quarters — not a general co-movement between wages and profitability.
