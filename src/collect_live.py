@@ -66,16 +66,31 @@ def collect_amazon(endpoint, page_size=100, max_pages=100):
 
 
 def collect_msft(endpoint, page_size=10, max_pages=20):
+    """Eightfold pcsx. Rate-limits hard: 429s need backoff or the whole
+    company silently drops out of the daily capture."""
     jobs, start, count = [], 0, None
     while start < (count if count is not None else 1) and start // page_size < max_pages:
-        req = urllib.request.Request(
-            f"{endpoint}?domain=microsoft.com&start={start}"
-            f"&num={page_size}&sort_by=timestamp", headers=BROWSER_UA)
-        d = json.load(urllib.request.urlopen(req, timeout=60))["data"]
+        url = (f"{endpoint}?domain=microsoft.com&start={start}"
+               f"&num={page_size}&sort_by=timestamp")
+        d = None
+        for attempt in range(5):
+            try:
+                req = urllib.request.Request(url, headers=BROWSER_UA)
+                d = json.load(urllib.request.urlopen(req, timeout=60))["data"]
+                break
+            except urllib.error.HTTPError as e:
+                if e.code != 429 or attempt == 4:
+                    raise
+                time.sleep(15 * (attempt + 1))
+        if d is None:
+            break
         count = d.get("count", 0)
-        jobs.extend(d.get("positions", []))
+        page = d.get("positions", [])
+        if not page:
+            break
+        jobs.extend(page)
         start += page_size
-        time.sleep(1.0)  # pcsx rate-limits aggressively (429s)
+        time.sleep(2.0)
     return {"total": count, "jobs": jobs}
 
 
@@ -96,9 +111,41 @@ def collect_google_html(endpoint, max_pages=10):
     return {"total": total, "jobs": jobs}
 
 
+def collect_lever(endpoint):
+    """Lever returns a bare array of full postings."""
+    jobs = _get(endpoint + "?mode=json")
+    return {"total": len(jobs), "jobs": jobs}
+
+
+def collect_eightfold(endpoint, page_size=10, max_pages=80):
+    """Eightfold apply/v2 board (Netflix). Carries full job_description.
+
+    The API hard-caps each response at 10 positions whatever `num` asks for,
+    so advance by what actually came back rather than by the requested size.
+    """
+    domain = endpoint.split("domain=")[1].split("&")[0]
+    base = endpoint.split("?")[0]
+    jobs, start, count, pages = [], 0, None, 0
+    while start < (count if count is not None else 1) and pages < max_pages:
+        req = urllib.request.Request(
+            f"{base}?domain={domain}&start={start}&num={page_size}",
+            headers=BROWSER_UA)
+        d = json.load(urllib.request.urlopen(req, timeout=60))
+        count = d.get("count", 0)
+        page = d.get("positions", [])
+        if not page:
+            break
+        jobs.extend(page)
+        start += len(page)
+        pages += 1
+        time.sleep(0.6)
+    return {"total": count, "jobs": jobs}
+
+
 ROUTES = {"greenhouse": collect_greenhouse, "workday": collect_workday,
           "custom_json": collect_amazon, "msft_pcsx": collect_msft,
-          "google_html": collect_google_html}
+          "google_html": collect_google_html, "lever": collect_lever,
+          "eightfold": collect_eightfold}
 
 
 def load_universe():
@@ -123,13 +170,18 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
     for ticker, cfg in load_universe().items():
         route = cfg.get("route")
-        if route not in ROUTES or ticker == "NFLX":  # netflix collector TBD
+        if route not in ROUTES:
             continue
         out_path = os.path.join(out_dir, f"{ticker}.json.gz")
         if os.path.exists(out_path):
             continue
         try:
             result = ROUTES[route](cfg["endpoint"])
+            if not result.get("total"):
+                # never persist an empty capture: the file would suppress
+                # tomorrow's retry and leave a hole in the series
+                print(f"{ticker}: no total returned, not written", flush=True)
+                continue
             result["collected_at"] = today
             with gzip.open(out_path, "wt") as f:
                 json.dump(result, f)

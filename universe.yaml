@@ -45,3 +45,25 @@ companies:
     route: greenhouse
     endpoint: https://boards-api.greenhouse.io/v1/boards/gitlab/jobs
     history: wayback 2022-2026 (110 monthly snapshots — best greenhouse history)
+  PLTR:
+    route: lever
+    endpoint: https://api.lever.co/v0/postings/palantir
+    notes: verified 2026-08-05 (301 postings, full text)
+    history: wayback 2016-2023 (21 monthly picks)
+  RBLX:
+    route: greenhouse
+    endpoint: https://boards-api.greenhouse.io/v1/boards/roblox/jobs
+    notes: verified 2026-08-05 (221 postings)
+    history: wayback 2023-2026 (19 monthly picks)
+  TSLA:
+    route: playwright
+    endpoint: https://www.tesla.com/careers/search
+    notes: 'Akamai blocks curl AND headless chrome; works only in an attended
+      browser. Not on cron — historical panel (42 months) still valid.'
+    history: wayback 2021-2025 (42 monthly picks, titles+departments)
+  NFLX:
+    route: eightfold
+    endpoint: https://explore.jobs.netflix.net/api/apply/v2/jobs?domain=netflix.com
+    notes: 'migrated to Eightfold; verified 2026-08-05 (483 jobs). List endpoint
+      returns titles+departments only; job_description is empty, needs per-job fetch.'
+    history: wayback 2019-2024 (36 monthly picks)

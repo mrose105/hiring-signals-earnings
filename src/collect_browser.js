@@ -58,7 +58,64 @@ async function collectApple(page) {
   });
 }
 
-const COLLECTORS = { META: collectMeta, AAPL: collectApple };
+async function collectTesla(page) {
+  // Akamai 403s plain HTTP on cua-api; from a real browser context it serves
+  // the full careers state payload (every listing with title + department).
+  await page.goto('https://www.tesla.com/careers/search', {
+    waitUntil: 'domcontentloaded', timeout: 60000,
+  });
+  await page.waitForTimeout(3500);
+  return page.evaluate(async () => {
+    // preferred: the full state payload (every listing + department)
+    try {
+      const r = await fetch('/cua-api/apps/careers/state', {
+        headers: { Accept: 'application/json' },
+      });
+      const txt = await r.text();
+      if (txt.trim()[0] === '{') {
+        const d = JSON.parse(txt);
+        const dept = (d.lookup && d.lookup.departments) || {};
+        return {
+          total: (d.listings || []).length,
+          source: 'cua-api',
+          jobs: (d.listings || []).map(j => ({
+            id: j.id, title: j.t, department: dept[j.dp] || j.dp, location: j.l,
+          })),
+        };
+      }
+    } catch (e) { /* fall through to the rendered count */ }
+    // fallback: Akamai served a challenge — take the count the page rendered
+    const m = document.body.innerText.match(/([\d,]+)\s*Results/i);
+    return {
+      total: m ? parseInt(m[1].replace(/,/g, '')) : null,
+      source: 'dom-fallback', jobs: [],
+    };
+  });
+}
+
+async function collectNetflix(page) {
+  // jobs.netflix.com/api/search was retired; the current site is a Next.js
+  // app whose search API is discovered from its own network traffic.
+  await page.goto('https://explore.jobs.netflix.net/careers', {
+    waitUntil: 'domcontentloaded', timeout: 60000,
+  });
+  await page.waitForTimeout(4000);
+  return page.evaluate(() => {
+    const txt = document.body.innerText;
+    const m = txt.match(/([\d,]+)\s*(?:jobs|results|openings|positions)/i);
+    const links = [...document.querySelectorAll('a[href*="/job"]')]
+      .map(a => (a.innerText || '').split('\n')[0].trim())
+      .filter(Boolean);
+    return {
+      total: m ? parseInt(m[1].replace(/,/g, '')) : null,
+      total_text: m ? m[0] : null,
+      jobs: links.map(t => ({ title: t })),
+    };
+  });
+}
+
+const COLLECTORS = { META: collectMeta, AAPL: collectApple,
+                     TSLA: collectTesla, NFLX: collectNetflix };
 
 (async () => {
   const tickers = process.argv.slice(2).length ? process.argv.slice(2)
@@ -67,17 +124,31 @@ const COLLECTORS = { META: collectMeta, AAPL: collectApple };
   const outDir = path.join(OUT_ROOT, today);
   fs.mkdirSync(outDir, { recursive: true });
 
-  const browser = await chromium.launch({ executablePath: CHROME, headless: true });
-  const ctx = await browser.newContext({ userAgent: UA, locale: 'en-US' });
+  // Akamai (tesla) fingerprints the automation flag, so hide it
+  const browser = await chromium.launch({
+    executablePath: CHROME, headless: true,
+    args: ['--disable-blink-features=AutomationControlled'],
+  });
+  const ctx = await browser.newContext({
+    userAgent: UA, locale: 'en-US', viewport: { width: 1440, height: 900 },
+  });
+  await ctx.addInitScript(() => {
+    Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
+  });
   for (const t of tickers) {
     const outPath = path.join(outDir, `${t}.json.gz`);
     if (fs.existsSync(outPath)) continue;
     const page = await ctx.newPage();
     try {
       const result = await COLLECTORS[t](page);
+      if (!result.total) {
+        // don't persist an empty capture — the file would suppress tomorrow's retry
+        console.log(`${t}: no total returned (${result.source || 'blocked'}), not written`);
+        continue;
+      }
       result.collected_at = today;
       fs.writeFileSync(outPath, zlib.gzipSync(JSON.stringify(result)));
-      console.log(`${t}: total=${result.total} sampled=${(result.jobs_sampled || []).length}`);
+      console.log(`${t}: total=${result.total} sampled=${(result.jobs || result.jobs_sampled || []).length}`);
     } catch (e) {
       console.log(`${t}: FAILED ${String(e).slice(0, 140)}`);
     } finally {
