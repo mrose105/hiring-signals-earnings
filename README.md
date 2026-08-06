@@ -98,6 +98,14 @@ python3 src/event_study.py           # post-earnings returns (HEDGE=SPY|QQQ)
 Standard library only, except `playwright-core` for the browser collector and
 `openpyxl` for the DOL spreadsheets.
 
+Set a contact address before running anything that hits SEC or archive.org —
+both ask automated clients to identify themselves, and unidentified traffic
+gets rate-limited:
+
+```bash
+export JOBSIGNAL_CONTACT="you@example.com"
+```
+
 ## Caveats
 
 Open postings are not hires. Posted bands are not offers, and base pay is not

@@ -19,12 +19,17 @@ import sys
 import urllib.request
 from datetime import date, timedelta
 
+# Polite-scraping contact. Set JOBSIGNAL_CONTACT to a real address;
+# SEC and archive.org both ask that automated clients identify themselves.
+_CONTACT = "jobsignal-research (" + os.environ.get(
+    "JOBSIGNAL_CONTACT", "contact-unset") + ")"
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from analyze_panel import FILES, load_monthly, to_fiscal_quarters, yoy, AMZN_CAP  # noqa: E402
 from earnings import quarterly_revenue, CIKS  # noqa: E402
 
-UA = {"User-Agent": "jobsignal-research (contact-unset)"}
+UA = {"User-Agent": _CONTACT}
 CACHE = os.path.join(HERE, "..", "data", "cache")
 os.makedirs(CACHE, exist_ok=True)
 

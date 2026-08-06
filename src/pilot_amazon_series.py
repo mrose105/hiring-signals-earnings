@@ -13,9 +13,14 @@ import urllib.request
 from collections import defaultdict
 from urllib.parse import urlparse, parse_qs
 
+# Polite-scraping contact. Set JOBSIGNAL_CONTACT to a real address;
+# SEC and archive.org both ask that automated clients identify themselves.
+_CONTACT = "jobsignal-research (" + os.environ.get(
+    "JOBSIGNAL_CONTACT", "contact-unset") + ")"
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "..", "data")
-UA = {"User-Agent": "jobsignal-research (contact-unset)"}
+UA = {"User-Agent": _CONTACT}
 
 # params that may carry a value without filtering the total hits count
 BENIGN_NONEMPTY = {

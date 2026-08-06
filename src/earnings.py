@@ -7,7 +7,12 @@ import json
 import os
 import urllib.request
 
-UA = {"User-Agent": "jobsignal-research (contact-unset)"}
+# Polite-scraping contact. Set JOBSIGNAL_CONTACT to a real address;
+# SEC and archive.org both ask that automated clients identify themselves.
+_CONTACT = "jobsignal-research (" + os.environ.get(
+    "JOBSIGNAL_CONTACT", "contact-unset") + ")"
+
+UA = {"User-Agent": _CONTACT}
 
 def _load_ciks():
     """Ticker -> zero-padded CIK from SEC's own mapping.
