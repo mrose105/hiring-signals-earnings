@@ -17,13 +17,34 @@ import openpyxl
 HERE = os.path.dirname(os.path.abspath(__file__))
 H1B_DIR = os.path.join(HERE, "..", "data", "h1b")
 
-# uppercase substring (regex) -> ticker
+# uppercase employer-name regex -> ticker. Anchored where a bare word would
+# over-match (APPLE, BLOCK, NOW), loose where filers use many legal entities
+# (Amazon files as Amazon.com Services, Amazon Web Services, ...).
 EMPLOYER_PATTERNS = [
     (r"\bAMAZON", "AMZN"), (r"\bMICROSOFT", "MSFT"), (r"\bGOOGLE", "GOOGL"),
     (r"\bMETA PLATFORMS|\bFACEBOOK", "META"), (r"^APPLE INC", "AAPL"),
     (r"\bNETFLIX", "NFLX"), (r"\bNVIDIA", "NVDA"),
     (r"\bSALESFORCE", "CRM"), (r"\bDATADOG", "DDOG"), (r"\bGITLAB", "GTLB"),
-    (r"\bMONGODB", "MDB"),
+    (r"\bMONGODB", "MDB"), (r"\bTESLA", "TSLA"), (r"\bPALANTIR", "PLTR"),
+    (r"\bROBLOX", "RBLX"),
+    # semis + hardware
+    (r"\bINTEL CORP", "INTC"), (r"\bADVANCED MICRO DEVICES", "AMD"),
+    (r"\bQUALCOMM", "QCOM"), (r"\bBROADCOM", "AVGO"), (r"\bMICRON", "MU"),
+    (r"\bTEXAS INSTRUMENTS", "TXN"), (r"\bCISCO", "CSCO"),
+    (r"\bDELL\b", "DELL"), (r"\bINTERNATIONAL BUSINESS MACHINES", "IBM"),
+    # enterprise software
+    (r"\bORACLE", "ORCL"), (r"\bADOBE", "ADBE"), (r"\bSERVICENOW", "NOW"),
+    (r"\bSNOWFLAKE", "SNOW"), (r"\bWORKDAY", "WDAY"), (r"\bINTUIT", "INTU"),
+    (r"\bATLASSIAN", "TEAM"), (r"\bDOCUSIGN", "DOCU"), (r"\bTWILIO", "TWLO"),
+    (r"\bOKTA", "OKTA"), (r"\bZOOM VIDEO", "ZM"),
+    # security + infra
+    (r"\bPALO ALTO NETWORKS", "PANW"), (r"\bCROWDSTRIKE", "CRWD"),
+    (r"\bZSCALER", "ZS"), (r"\bCLOUDFLARE", "NET"),
+    # consumer internet / marketplaces
+    (r"\bUBER TECHNOLOGIES", "UBER"), (r"\bLYFT", "LYFT"),
+    (r"\bAIRBNB", "ABNB"), (r"\bDOORDASH", "DASH"), (r"\bPINTEREST", "PINS"),
+    (r"\bSNAP INC", "SNAP"), (r"\bEBAY", "EBAY"), (r"\bPAYPAL", "PYPL"),
+    (r"\bEXPEDIA", "EXPE"), (r"\bBOOKING\.COM|\bBOOKING HOLDINGS", "BKNG"),
 ]
 
 COLS = {

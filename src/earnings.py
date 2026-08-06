@@ -4,17 +4,37 @@ Handles the standard EDGAR quirk that 10-Ks report full-year values: Q4 is
 derived as FY minus the three reported quarters.
 """
 import json
+import os
 import urllib.request
 
 UA = {"User-Agent": "jobsignal-research (contact-unset)"}
 
-CIKS = {
-    "AMZN": "0001018724", "MSFT": "0000789019", "GOOGL": "0001652044",
-    "META": "0001326801", "AAPL": "0000320193", "NVDA": "0001045810",
-    "NFLX": "0001065280", "CRM": "0001108524", "DDOG": "0001561550",
-    "GTLB": "0001653482", "TSLA": "0001318605", "MTCH": "0000891103",
-    "RBLX": "0001315098", "DUOL": "0001562088", "PLTR": "0001321655",
-}
+def _load_ciks():
+    """Ticker -> zero-padded CIK from SEC's own mapping.
+
+    Cached at data/sec_company_tickers.json; refresh by deleting that file.
+    Falls back to a small hardcoded set if the file is absent and the
+    download fails, so analysis still runs offline.
+    """
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                        "..", "data", "sec_company_tickers.json")
+    try:
+        if not os.path.exists(path):
+            req = urllib.request.Request(
+                "https://www.sec.gov/files/company_tickers.json", headers=UA)
+            data = urllib.request.urlopen(req, timeout=60).read()
+            open(path, "wb").write(data)
+        rows = json.load(open(path))
+        return {v["ticker"]: str(v["cik_str"]).zfill(10) for v in rows.values()}
+    except Exception:
+        return {"AMZN": "0001018724", "MSFT": "0000789019", "GOOGL": "0001652044",
+                "META": "0001326801", "AAPL": "0000320193", "NVDA": "0001045810",
+                "NFLX": "0001065280", "CRM": "0001108524", "DDOG": "0001561550",
+                "GTLB": "0001653482", "TSLA": "0001318605", "RBLX": "0001315098",
+                "PLTR": "0001321655"}
+
+
+CIKS = _load_ciks()
 
 REVENUE_TAGS = [
     "RevenueFromContractWithCustomerExcludingAssessedTax",
