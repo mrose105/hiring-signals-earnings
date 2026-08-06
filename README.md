@@ -7,9 +7,11 @@ Nine hypotheses tested so far. Eight are null or retracted. One survives.
 
 > **Result:** posting *counts* carry no usable signal — but posting *prices* do.
 > Median offered wage growth predicts operating-margin change four quarters
-> ahead (Spearman ρ = +0.30, n = 174, 8 companies, permutation p = 0.002),
-> and it survives Bonferroni correction, winsorizing, subperiod splits and
-> leave-one-company-out.
+> ahead. Derived on 8 mega-caps, then **replicated out-of-sample on 29
+> companies that played no part in forming it** (r = +0.141, p = 0.035).
+> Full panel: 37 companies, 553 quarters, Spearman ρ = +0.168, p = 0.002.
+> Every other lag is null. The effect is real, replicated, and small —
+> about 3% of variance.
 
 Full write-up and every number: **[`RESEARCH_PLAN.md`](RESEARCH_PLAN.md)**.
 
@@ -17,7 +19,7 @@ Full write-up and every number: **[`RESEARCH_PLAN.md`](RESEARCH_PLAN.md)**.
 
 | Signal → target | r | n | p | Verdict |
 |---|---|---|---|---|
-| H-1B wage growth → margin, 4 qtrs out | +0.133 (ρ +0.297) | 174 | 0.002 | **Survives** |
+| H-1B wage growth → margin, 4 qtrs out | +0.106 (ρ +0.168) | 553 | 0.011 | **Replicates out-of-sample** |
 | Seniority up-levelling → margin, 1 qtr | +0.425 | 34 | 0.033 | Fails correction |
 | Posting text (LM tone, breadth) → margin | ±0.5–0.8 | 17 | <0.05 | Exploratory only |
 | Hiring growth → margin, 3 qtrs out | −0.257 | 70 | — | Directional |
