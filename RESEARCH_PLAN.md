@@ -361,3 +361,39 @@ across all 37 companies spans +0.059 to +0.131.
 
 Every other lag (k=0..3) is null on the wide panel, so the signal is specifically
 at four quarters — not a general co-movement between wages and profitability.
+
+## Is it price or mix? (2026-08-08)
+
+The finding uses *median offered wage*, which moves for two different reasons:
+the company pays more for the same job (**price**), or it hires better-paid
+roles (**mix**). Only the first is wage inflation. This mattered because we had
+separately measured seniority up-levelling predicting margins in the *same
+direction* — exactly what you would see if the two were one effect counted twice.
+
+Added `soc_code` to the H-1B ingest (100% coverage, 218,759 usable filings) and
+built a Laspeyres-style mix-controlled index in `src/wage_mix.py`: within-cell
+year-over-year wage change, averaged with **fixed prior-year weights**, so
+composition cannot move the index. Each specification is run both ways on the
+*same* company-quarters, so the raw column is a valid baseline for that subsample.
+
+| cells held constant | raw | mix-controlled | n | cos |
+|---|---|---|---|---|
+| occupation (loose) | +0.218 | **+0.277** | 344 | 31 |
+| occupation (strict) | +0.009 | **+0.091** | 216 | 20 |
+| seniority only | +0.052 | **+0.056** | 369 | 28 |
+| occupation x seniority | +0.213 | **+0.281** | 357 | 31 |
+
+**Verdict: it is price, not mix.** The controlled index is stronger than raw in
+*every* specification — holding composition constant does not remove the signal,
+it sharpens it, which means role mix was adding noise rather than creating the
+effect. The original interpretation stands: this is about what companies pay for
+labour, not which roles they buy.
+
+**New caveat, and it is a real one.** The raw baseline swings from +0.009 to
++0.218 across these subsamples on filter thresholds alone. The full-panel figure
+(+0.106, n=553) sits inside that range but the spread is wider than the estimate.
+The effect is **consistent in direction and fragile in magnitude** — reliable
+enough to reason with, not tight enough to size a position on.
+
+Next: does it predict returns rather than only margins, and does it hold outside
+tech (the DOL files cover every sector).

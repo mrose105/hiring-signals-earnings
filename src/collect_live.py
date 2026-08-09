@@ -43,20 +43,36 @@ def collect_greenhouse(endpoint):
     return {"total": len(d.get("jobs", [])), "jobs": d.get("jobs", [])}
 
 
-def collect_workday(endpoint, page_size=20, max_pages=200):
-    jobs, offset, total = [], 0, None
-    while offset < (total if total is not None else 1) and offset // page_size < max_pages:
+WORKDAY_TOTAL_CAP = 2000  # workday reports at most this in `total`
+
+
+def collect_workday(endpoint, page_size=20, max_pages=1500):
+    """Workday CXS board.
+
+    `total` is censored at 2000 — a filtered subquery returns 2000 too, and
+    paging past offset 2000 keeps yielding postings. When we hit the cap we
+    page to exhaustion and report the true count instead, flagging that the
+    reported total was censored.
+    """
+    jobs, offset, reported = [], 0, None
+    while offset // page_size < max_pages:
         d = _post(endpoint, {"appliedFacets": {}, "limit": page_size,
                              "offset": offset, "searchText": ""})
-        if total is None:  # workday only reports total on the first page
-            total = d.get("total", 0)
+        if reported is None:  # workday only reports total on the first page
+            reported = d.get("total", 0)
         page = d.get("jobPostings", [])
         if not page:
             break
         jobs.extend(page)
         offset += page_size
+        # below the cap the reported total is trustworthy; stop when reached
+        if reported < WORKDAY_TOTAL_CAP and offset >= reported:
+            break
         time.sleep(0.3)
-    return {"total": total, "jobs": jobs}
+    capped = reported is not None and reported >= WORKDAY_TOTAL_CAP
+    return {"total": len(jobs) if capped else reported,
+            "reported_total": reported, "total_was_censored": capped,
+            "jobs": jobs}
 
 
 def collect_amazon(endpoint, page_size=100, max_pages=100):

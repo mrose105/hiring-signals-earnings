@@ -114,8 +114,11 @@ async function collectNetflix(page) {
   });
 }
 
-const COLLECTORS = { META: collectMeta, AAPL: collectApple,
-                     TSLA: collectTesla, NFLX: collectNetflix };
+// META is deliberately NOT registered: metacareers.com/robots.txt prohibits
+// automated collection. Its hiring is covered through H-1B filings instead.
+// collectMeta is retained only so the decision is visible rather than implied.
+const COLLECTORS = { AAPL: collectApple, TSLA: collectTesla,
+                     NFLX: collectNetflix };
 
 (async () => {
   const tickers = process.argv.slice(2).length ? process.argv.slice(2)

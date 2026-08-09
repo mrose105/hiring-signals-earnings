@@ -55,6 +55,9 @@ COLS = {
     "wage_from": ["WAGE_RATE_OF_PAY_FROM", "WAGE_RATE_OF_PAY_FROM_1"],
     "wage_unit": ["WAGE_UNIT_OF_PAY", "WAGE_UNIT_OF_PAY_1"],
     "state": ["WORKSITE_STATE", "WORKSITE_STATE_1"],
+    # occupation code — lets wage growth be measured within occupation, so a
+    # shift in the mix of roles is not mistaken for a change in the price of labour
+    "soc": ["SOC_CODE", "LCA_CASE_SOC_CODE"],
 }
 
 ANNUALIZE = {"YEAR": 1, "MONTH": 12, "BI-WEEKLY": 26, "WEEK": 52, "HOUR": 2080}
@@ -110,6 +113,7 @@ def process(path, writer):
             str(row[idx["title"]] or "")[:80].replace("\n", " "),
             f"{wage:.0f}" if wage else "",
             row[idx["state"]] if "state" in idx else "",
+            str(row[idx["soc"]] or "")[:10] if "soc" in idx else "",
         ])
         kept += 1
     wb.close()
@@ -121,7 +125,7 @@ def main():
     with open(out_path, "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["ticker", "received_date", "case_status", "job_title",
-                    "base_wage_annual", "worksite_state"])
+                    "base_wage_annual", "worksite_state", "soc_code"])
         paths = sorted(glob.glob(os.path.join(H1B_DIR, "LCA_*.xlsx"))
                        + glob.glob(os.path.join(H1B_DIR, "H-1B_*.xlsx")))
         for path in paths:
